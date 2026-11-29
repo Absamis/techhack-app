@@ -159,13 +159,15 @@ onMounted(async () => {
         <h1 class="text-3xl font-black text-surface-950 tracking-tight mt-1">Product Inventory</h1>
       </div>
 
-      <button
-        @click="openCreateModal"
-        class="inline-flex items-center gap-2 px-5 py-3 bg-brand-600 hover:bg-brand-700 text-white rounded-xl text-xs font-bold transition shadow-md shadow-brand-500/25"
-      >
-        <Plus class="w-4 h-4" />
-        <span>Add New Product</span>
-      </button>
+      <div class="flex items-center gap-2">
+        <router-link
+          to="/admin/upload"
+          class="inline-flex items-center gap-2 px-5 py-3 bg-brand-600 hover:bg-brand-700 text-white rounded-xl text-xs font-bold transition shadow-md shadow-brand-500/25"
+        >
+          <Plus class="w-4 h-4" />
+          <span>Upload Product</span>
+        </router-link>
+      </div>
     </div>
 
     <!-- KPI Metric Cards -->
