@@ -121,20 +121,28 @@ const handlePlaceOrder = async () => {
       <!-- Left Column: Shipping & Payment details -->
       <div class="lg:col-span-7 space-y-8">
         <div>
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold border border-emerald-200 mb-2">
+            <CheckCircle2 class="w-3.5 h-3.5 text-emerald-600" />
+            <span>Guest Checkout Enabled • No Account or Login Required</span>
+          </div>
           <h1 class="text-2xl sm:text-3xl font-black text-surface-950 tracking-tight">Express Checkout</h1>
-          <p class="text-xs text-surface-500 mt-1">Encrypted with 256-bit TLS security</p>
+          <p class="text-xs text-surface-500 mt-1">Encrypted with 256-bit TLS security. Complete your order directly as a guest.</p>
         </div>
 
         <form @submit.prevent="handlePlaceOrder" class="space-y-6">
           <!-- Contact Info -->
           <div class="bg-white rounded-3xl border border-surface-200 p-6 shadow-soft space-y-4">
-            <h3 class="text-sm font-bold uppercase tracking-wider text-surface-900">1. Contact Information</h3>
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-bold uppercase tracking-wider text-surface-900">1. Contact Information</h3>
+              <span class="text-[11px] text-surface-400 font-medium">Guest or Registered</span>
+            </div>
             <div>
-              <label class="block text-xs font-semibold text-surface-600 mb-1">Email Address</label>
+              <label class="block text-xs font-semibold text-surface-600 mb-1">Email Address (For receipt & shipping updates)</label>
               <input
                 type="email"
                 v-model="form.email"
                 required
+                placeholder="buyer@example.com"
                 class="w-full bg-surface-50 border border-surface-200 rounded-xl px-3.5 py-2.5 text-xs text-surface-900 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500"
               />
             </div>

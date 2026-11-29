@@ -52,13 +52,28 @@ const routes = [
   },
   {
     path: '/admin',
-    redirect: '/admin/products',
-  },
-  {
-    path: '/admin/products',
-    name: 'admin-products',
-    component: () => import('@/views/admin/AdminProductsView.vue'),
-    meta: { title: 'Merchant Management - HACKIT', requiresAuth: true },
+    component: () => import('@/views/admin/AdminLayout.vue'),
+    meta: { requiresAuth: true, isAdmin: true },
+    children: [
+      {
+        path: '',
+        name: 'admin-dashboard',
+        component: () => import('@/views/admin/AdminDashboardOverview.vue'),
+        meta: { title: 'Merchant Dashboard - HACKIT', requiresAuth: true, isAdmin: true },
+      },
+      {
+        path: 'products',
+        name: 'admin-products',
+        component: () => import('@/views/admin/AdminProductsView.vue'),
+        meta: { title: 'Product Inventory - HACKIT', requiresAuth: true, isAdmin: true },
+      },
+      {
+        path: 'upload',
+        name: 'admin-upload',
+        component: () => import('@/views/admin/AdminUploadProductView.vue'),
+        meta: { title: 'Upload Product - HACKIT', requiresAuth: true, isAdmin: true },
+      },
+    ],
   },
   {
     path: '/:pathMatch(.*)*',

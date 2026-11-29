@@ -1,17 +1,22 @@
 <script setup>
+import { computed } from 'vue'
+import { useRoute } from 'vue-router'
 import Navbar from '@/components/layout/Navbar.vue'
 import Footer from '@/components/layout/Footer.vue'
 import CartDrawer from '@/components/layout/CartDrawer.vue'
 import ToastContainer from '@/components/common/ToastContainer.vue'
+
+const route = useRoute()
+const isAdminRoute = computed(() => route.path.startsWith('/admin'))
 </script>
 
 <template>
   <div class="min-h-screen flex flex-col bg-surface-50 text-surface-900 font-sans selection:bg-brand-500 selection:text-white">
-    <!-- Main Navigation Bar -->
-    <Navbar />
+    <!-- Main Storefront Navigation Bar (Hidden when inside Merchant Admin Dashboard) -->
+    <Navbar v-if="!isAdminRoute" />
 
     <!-- Page Content View -->
-    <main class="flex-1">
+    <main class="flex-1 flex flex-col">
       <router-view v-slot="{ Component }">
         <transition name="page-fade" mode="out-in">
           <component :is="Component" />
@@ -19,14 +24,14 @@ import ToastContainer from '@/components/common/ToastContainer.vue'
       </router-view>
     </main>
 
-    <!-- Global Cart Drawer -->
-    <CartDrawer />
+    <!-- Global Cart Drawer (Storefront only) -->
+    <CartDrawer v-if="!isAdminRoute" />
 
-    <!-- Global Floating Toast Notifications -->
+    <!-- Global Floating Toast Notifications (Active everywhere) -->
     <ToastContainer />
 
-    <!-- Modern Site Footer -->
-    <Footer />
+    <!-- Modern Site Footer (Storefront only) -->
+    <Footer v-if="!isAdminRoute" />
   </div>
 </template>
 
