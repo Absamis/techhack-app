@@ -31,27 +31,18 @@ const openQuickView = (product) => {
 }
 
 const syncFiltersFromRoute = () => {
-  if (route.query.search) {
-    productStore.filters.search = route.query.search
-  }
-  if (route.query.category) {
-    productStore.filters.category = route.query.category
-  }
-  if (route.query.min_price) {
-    productStore.filters.min_price = route.query.min_price
-  }
-  if (route.query.max_price) {
-    productStore.filters.max_price = route.query.max_price
-  }
+  productStore.filters.search = route.query.search || ''
+  productStore.filters.category = route.query.category || ''
+  productStore.filters.vendor_slug = route.query.vendor_slug || ''
+  productStore.filters.min_price = route.query.min_price || ''
+  productStore.filters.max_price = route.query.max_price || ''
   if (route.query.sort_by) {
     productStore.filters.sort_by = route.query.sort_by
   }
   if (route.query.sort_order) {
     productStore.filters.sort_order = route.query.sort_order
   }
-  if (route.query.page) {
-    productStore.filters.page = parseInt(route.query.page, 10) || 1
-  }
+  productStore.filters.page = parseInt(route.query.page, 10) || 1
 }
 
 const changePage = (newPage) => {

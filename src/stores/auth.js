@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import api from '@/services/api'
 import { useToastStore } from './toast'
+import { useCartStore } from './cart'
 
 export const useAuthStore = defineStore('auth', () => {
   const token = ref(localStorage.getItem('auth_token') || null)
@@ -28,12 +29,15 @@ export const useAuthStore = defineStore('auth', () => {
 
   const login = async (credentials) => {
     const toast = useToastStore()
+    const cartStore = useCartStore()
     loading.value = true
     error.value = null
     try {
       const response = await api.post('/login', credentials)
       const data = response.data
       setAuth(data.user, data.access_token)
+      cartStore.clearGuestCartToken()
+      await cartStore.fetchCart()
       toast.success(data.message || `Welcome back, ${data.user?.name || 'User'}!`)
       return { success: true, data }
     } catch (err) {
@@ -48,12 +52,15 @@ export const useAuthStore = defineStore('auth', () => {
 
   const register = async (userData) => {
     const toast = useToastStore()
+    const cartStore = useCartStore()
     loading.value = true
     error.value = null
     try {
       const response = await api.post('/register', userData)
       const data = response.data
       setAuth(data.user, data.access_token)
+      cartStore.clearGuestCartToken()
+      await cartStore.fetchCart()
       toast.success(data.message || 'Account registered successfully!')
       return { success: true, data }
     } catch (err) {
@@ -85,12 +92,15 @@ export const useAuthStore = defineStore('auth', () => {
 
   const logout = async (notify = true) => {
     const toast = useToastStore()
+    const cartStore = useCartStore()
     try {
       if (token.value) {
         await api.post('/logout').catch(() => {})
       }
     } finally {
       setAuth(null, null)
+      cartStore.clearGuestCartToken()
+      await cartStore.fetchCart()
       if (notify) {
         toast.info('You have been logged out.')
       }

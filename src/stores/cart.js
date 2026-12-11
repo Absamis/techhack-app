@@ -1,30 +1,41 @@
 import { defineStore } from 'pinia'
-import { ref, computed, watch } from 'vue'
+import { computed, ref } from 'vue'
+import api from '@/services/api'
 import { useToastStore } from './toast'
 
 export const useCartStore = defineStore('cart', () => {
-  const items = ref(JSON.parse(localStorage.getItem('hackit_cart') || '[]'))
+  const items = ref([])
+  const cartToken = ref(localStorage.getItem('guest_cart_token') || null)
+  const serverSubtotal = ref(0)
+  const loading = ref(false)
   const isDrawerOpen = ref(false)
   const appliedCoupon = ref(JSON.parse(localStorage.getItem('hackit_coupon') || 'null'))
   const couponDiscount = ref(Number(localStorage.getItem('hackit_discount') || 0))
 
-  // Sync with localStorage
-  watch(
-    items,
-    (newItems) => {
-      localStorage.setItem('hackit_cart', JSON.stringify(newItems))
-    },
-    { deep: true }
+  const applyServerCart = (cartData) => {
+    if (!cartData) return
+    items.value = cartData.items || []
+    serverSubtotal.value = Number(cartData.subtotal ?? 0)
+    if (cartData.cart_token) {
+      cartToken.value = cartData.cart_token
+      localStorage.setItem('guest_cart_token', cartData.cart_token)
+    }
+  }
+
+  const clearGuestCartToken = () => {
+    cartToken.value = null
+    localStorage.removeItem('guest_cart_token')
+  }
+
+  const totalItems = computed(() =>
+    items.value.reduce((sum, item) => sum + (Number(item.quantity) || 0), 0)
   )
 
-  const totalItems = computed(() => {
-    return items.value.reduce((sum, item) => sum + item.quantity, 0)
-  })
-
   const subtotal = computed(() => {
+    if (items.value.length === 0) return 0
     return items.value.reduce((sum, item) => {
-      const price = parseFloat(item.product?.price || 0)
-      return sum + price * item.quantity
+      const price = parseFloat(item.unit_price ?? item.product?.price ?? 0)
+      return sum + price * (Number(item.quantity) || 0)
     }, 0)
   })
 
@@ -72,74 +83,106 @@ export const useCartStore = defineStore('cart', () => {
     isDrawerOpen.value = !isDrawerOpen.value
   }
 
-  const addToCart = (product, quantity = 1, showDrawer = true) => {
-    const toast = useToastStore()
-    if (!product || !product.id) return
-
-    // Verify stock
-    const existingIndex = items.value.findIndex((item) => item.product.id === product.id)
-    const availableStock = product.stock ?? 999
-
-    let currentQtyInCart = 0
-    if (existingIndex > -1) {
-      currentQtyInCart = items.value[existingIndex].quantity
+  const fetchCart = async () => {
+    loading.value = true
+    try {
+      const { data } = await api.get('/cart')
+      applyServerCart(data.cart)
+      return data.cart
+    } catch {
+      return null
+    } finally {
+      loading.value = false
     }
+  }
 
-    if (currentQtyInCart + quantity > availableStock) {
-      toast.warning(`Sorry, only ${availableStock} items are available in stock.`)
+  const addToCart = async (product, quantity = 1, showDrawer = true) => {
+    const toast = useToastStore()
+    if (!product || !product.id) return false
+
+    try {
+      const { data } = await api.post('/cart/items', {
+        product_id: product.id,
+        quantity,
+        cart_token: cartToken.value,
+      })
+      applyServerCart(data.cart)
+      toast.success(`"${product.name}" added to cart!`)
+      if (showDrawer) {
+        openDrawer()
+      }
+      return true
+    } catch (err) {
+      const msg =
+        err.response?.data?.errors?.quantity?.[0] ||
+        err.response?.data?.errors?.product_id?.[0] ||
+        err.response?.data?.message ||
+        'Unable to add product to cart.'
+      toast.warning(msg)
       return false
     }
-
-    if (existingIndex > -1) {
-      items.value[existingIndex].quantity += quantity
-    } else {
-      items.value.push({
-        product: { ...product },
-        quantity,
-      })
-    }
-
-    toast.success(`"${product.name}" added to cart!`)
-
-    if (showDrawer) {
-      openDrawer()
-    }
-
-    return true
   }
 
-  const updateQuantity = (productId, quantity) => {
+  const findCartItem = (productIdOrItemId) => {
+    return items.value.find(
+      (i) => i.product_id === productIdOrItemId || i.product?.id === productIdOrItemId || i.id === productIdOrItemId
+    )
+  }
+
+  const updateQuantity = async (productId, quantity) => {
     const toast = useToastStore()
-    const item = items.value.find((i) => i.product.id === productId)
-    if (!item) return
+    const item = findCartItem(productId)
+    if (!item) return false
 
     if (quantity <= 0) {
-      removeFromCart(productId)
-      return
+      return removeFromCart(productId)
     }
 
-    const availableStock = item.product.stock ?? 999
-    if (quantity > availableStock) {
-      toast.warning(`Only ${availableStock} units available.`)
-      item.quantity = availableStock
-      return
+    try {
+      const { data } = await api.patch(`/cart/items/${item.id}`, {
+        quantity,
+        cart_token: cartToken.value,
+      })
+      applyServerCart(data.cart)
+      return true
+    } catch (err) {
+      const msg =
+        err.response?.data?.errors?.quantity?.[0] ||
+        err.response?.data?.message ||
+        'Unable to update quantity.'
+      toast.warning(msg)
+      return false
     }
-
-    item.quantity = quantity
   }
 
-  const removeFromCart = (productId) => {
+  const removeFromCart = async (productId) => {
     const toast = useToastStore()
-    const index = items.value.findIndex((i) => i.product.id === productId)
-    if (index > -1) {
-      const removed = items.value[index]
-      items.value.splice(index, 1)
-      toast.info(`"${removed.product.name}" removed from cart.`)
+    const item = findCartItem(productId)
+    if (!item) return false
+
+    const removedName = item.product?.name || 'Item'
+    try {
+      const { data } = await api.delete(`/cart/items/${item.id}`, {
+        data: { cart_token: cartToken.value },
+      })
+      applyServerCart(data.cart)
+      toast.info(`"${removedName}" removed from cart.`)
+      return true
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Unable to remove item.')
+      return false
     }
   }
 
-  const clearCart = () => {
-    items.value = []
+  const clearCart = async () => {
+    try {
+      const { data } = await api.delete('/cart', {
+        data: { cart_token: cartToken.value },
+      })
+      applyServerCart(data.cart)
+    } catch {
+      items.value = []
+    }
     removeCoupon()
   }
 
@@ -154,17 +197,18 @@ export const useCartStore = defineStore('cart', () => {
       localStorage.setItem('hackit_discount', '10')
       toast.success('Coupon HACKIT10 applied! 10% discount added.')
       return true
-    } else if (trimmed === 'HACKIT20' || trimmed === 'WELCOME20') {
+    }
+    if (trimmed === 'HACKIT20' || trimmed === 'WELCOME20') {
       appliedCoupon.value = trimmed
       couponDiscount.value = 20
       localStorage.setItem('hackit_coupon', JSON.stringify(trimmed))
       localStorage.setItem('hackit_discount', '20')
       toast.success(`Coupon ${trimmed} applied! 20% discount added.`)
       return true
-    } else {
-      toast.error('Invalid coupon code. Try "HACKIT10" or "WELCOME20"')
-      return false
     }
+
+    toast.error('Invalid coupon code. Try "HACKIT10" or "WELCOME20"')
+    return false
   }
 
   const removeCoupon = () => {
@@ -176,6 +220,8 @@ export const useCartStore = defineStore('cart', () => {
 
   return {
     items,
+    cartToken,
+    loading,
     isDrawerOpen,
     totalItems,
     subtotal,
@@ -191,10 +237,12 @@ export const useCartStore = defineStore('cart', () => {
     openDrawer,
     closeDrawer,
     toggleDrawer,
+    fetchCart,
     addToCart,
     updateQuantity,
     removeFromCart,
     clearCart,
+    clearGuestCartToken,
     applyCoupon,
     removeCoupon,
   }

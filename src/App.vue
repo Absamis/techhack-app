@@ -1,19 +1,29 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
+import { useCartStore } from '@/stores/cart'
 import Navbar from '@/components/layout/Navbar.vue'
 import Footer from '@/components/layout/Footer.vue'
 import CartDrawer from '@/components/layout/CartDrawer.vue'
 import ToastContainer from '@/components/common/ToastContainer.vue'
 
 const route = useRoute()
-const isAdminRoute = computed(() => route.path.startsWith('/admin'))
+const cartStore = useCartStore()
+const isPortalRoute = computed(
+  () => route.path.startsWith('/admin') || route.path.startsWith('/vendor')
+)
+
+onMounted(() => {
+  if (!isPortalRoute.value) {
+    cartStore.fetchCart()
+  }
+})
 </script>
 
 <template>
   <div class="min-h-screen flex flex-col bg-surface-50 text-surface-900 font-sans selection:bg-brand-500 selection:text-white">
-    <!-- Main Storefront Navigation Bar (Hidden when inside Merchant Admin Dashboard) -->
-    <Navbar v-if="!isAdminRoute" />
+    <!-- Main Storefront Navigation Bar (Hidden inside Vendor & Admin Portals) -->
+    <Navbar v-if="!isPortalRoute" />
 
     <!-- Page Content View -->
     <main class="flex-1 flex flex-col">
@@ -25,13 +35,13 @@ const isAdminRoute = computed(() => route.path.startsWith('/admin'))
     </main>
 
     <!-- Global Cart Drawer (Storefront only) -->
-    <CartDrawer v-if="!isAdminRoute" />
+    <CartDrawer v-if="!isPortalRoute" />
 
     <!-- Global Floating Toast Notifications (Active everywhere) -->
     <ToastContainer />
 
     <!-- Modern Site Footer (Storefront only) -->
-    <Footer v-if="!isAdminRoute" />
+    <Footer v-if="!isPortalRoute" />
   </div>
 </template>
 

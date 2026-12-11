@@ -68,15 +68,17 @@ const loadProductData = async () => {
   }
 }
 
-const handleAddToCart = () => {
+const handleAddToCart = async () => {
   if (!product.value || isOutOfStock.value) return
-  cartStore.addToCart(product.value, quantity.value, true)
+  await cartStore.addToCart(product.value, quantity.value, true)
 }
 
-const handleBuyNow = () => {
+const handleBuyNow = async () => {
   if (!product.value || isOutOfStock.value) return
-  cartStore.addToCart(product.value, quantity.value, false)
-  router.push('/checkout')
+  const ok = await cartStore.addToCart(product.value, quantity.value, false)
+  if (ok) {
+    router.push('/checkout')
+  }
 }
 
 const toggleWishlist = () => {

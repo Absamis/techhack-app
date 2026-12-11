@@ -99,13 +99,12 @@ const userInitials = computed(() => {
               Catalog & Shop
             </router-link>
             <router-link
-              v-if="authStore.isAuthenticated"
-              to="/admin/products"
+              to="/vendor"
               class="px-3 py-2 rounded-lg text-sm font-semibold transition-colors flex items-center gap-1.5"
-              :class="route.name === 'admin-products' ? 'text-brand-600 bg-brand-50' : 'text-surface-600 hover:text-surface-950 hover:bg-surface-100'"
+              :class="route.path.startsWith('/vendor') ? 'text-brand-600 bg-brand-50' : 'text-surface-600 hover:text-surface-950 hover:bg-surface-100'"
             >
               <LayoutDashboard class="w-4 h-4 text-brand-500" />
-              <span>Merchant Admin</span>
+              <span>Seller Hub</span>
             </router-link>
           </nav>
         </div>
@@ -186,12 +185,20 @@ const userInitials = computed(() => {
                 </div>
                 <div class="py-1">
                   <router-link
-                    to="/admin/products"
+                    to="/orders"
                     @click="isProfileDropdownOpen = false"
                     class="flex items-center gap-2.5 px-4 py-2 text-sm text-surface-700 hover:bg-surface-50 hover:text-brand-600 transition"
                   >
-                    <LayoutDashboard class="w-4 h-4" />
-                    <span>Product Management</span>
+                    <ShoppingBag class="w-4 h-4" />
+                    <span>My Orders</span>
+                  </router-link>
+                  <router-link
+                    to="/profile"
+                    @click="isProfileDropdownOpen = false"
+                    class="flex items-center gap-2.5 px-4 py-2 text-sm text-surface-700 hover:bg-surface-50 hover:text-brand-600 transition"
+                  >
+                    <User class="w-4 h-4" />
+                    <span>My Profile</span>
                   </router-link>
                   <router-link
                     to="/wishlist"
@@ -200,6 +207,15 @@ const userInitials = computed(() => {
                   >
                     <Heart class="w-4 h-4" />
                     <span>My Wishlist</span>
+                  </router-link>
+                  <router-link
+                    v-if="authStore.user?.role === 'vendor'"
+                    to="/vendor"
+                    @click="isProfileDropdownOpen = false"
+                    class="flex items-center gap-2.5 px-4 py-2 text-sm text-surface-700 hover:bg-surface-50 hover:text-brand-600 transition"
+                  >
+                    <LayoutDashboard class="w-4 h-4" />
+                    <span>Seller Hub</span>
                   </router-link>
                 </div>
                 <div class="border-t border-surface-100 pt-1">
@@ -290,17 +306,31 @@ const userInitials = computed(() => {
         >
           Cart ({{ cartStore.totalItems }})
         </router-link>
+        <router-link
+          to="/vendor"
+          @click="isMobileMenuOpen = false"
+          class="block px-3 py-2 rounded-lg text-base font-semibold text-brand-600 hover:bg-brand-50"
+        >
+          Seller Hub (Vendor Portal)
+        </router-link>
 
         <div v-if="authStore.isAuthenticated" class="pt-3 border-t border-surface-100 space-y-2">
           <div class="px-3 py-1 text-xs text-surface-500">
             Signed in as <strong>{{ authStore.user?.name }}</strong>
           </div>
           <router-link
-            to="/admin/products"
+            to="/orders"
             @click="isMobileMenuOpen = false"
             class="block px-3 py-2 rounded-lg text-base font-medium text-brand-600 bg-brand-50"
           >
-            Merchant Admin Portal
+            My Orders
+          </router-link>
+          <router-link
+            to="/profile"
+            @click="isMobileMenuOpen = false"
+            class="block px-3 py-2 rounded-lg text-base font-medium text-surface-800 hover:bg-surface-100"
+          >
+            My Profile
           </router-link>
           <button
             @click="handleLogout"

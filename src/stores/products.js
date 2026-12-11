@@ -25,6 +25,7 @@ export const useProductStore = defineStore('products', () => {
   const filters = ref({
     search: '',
     category: '',
+    vendor_slug: '',
     min_price: '',
     max_price: '',
     sort_by: 'created_at',
@@ -48,6 +49,7 @@ export const useProductStore = defineStore('products', () => {
     return (
       !!filters.value.search ||
       !!filters.value.category ||
+      !!filters.value.vendor_slug ||
       filters.value.min_price !== '' ||
       filters.value.max_price !== '' ||
       filters.value.sort_by !== 'created_at' ||
@@ -59,6 +61,7 @@ export const useProductStore = defineStore('products', () => {
     filters.value = {
       search: '',
       category: '',
+      vendor_slug: '',
       min_price: '',
       max_price: '',
       sort_by: 'created_at',
