@@ -2,6 +2,10 @@
 import { onMounted, reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useVendorPortalStore } from '@/stores/vendorPortal'
+import { useVendorAuthStore } from '@/stores/vendorAuth'
+import { useLogisticsStore } from '@/stores/logistics'
+import PeearnsLocationPicker from '@/components/logistics/PeearnsLocationPicker.vue'
+import ErrandDetailModal from '@/components/logistics/ErrandDetailModal.vue'
 import Modal from '@/components/common/Modal.vue'
 import {
   Search,
@@ -17,6 +21,49 @@ import {
 
 const route = useRoute()
 const vendorPortal = useVendorPortalStore()
+const vendorAuth = useVendorAuthStore()
+const logisticsStore = useLogisticsStore()
+
+const dispatchModalOpen = ref(false)
+const dispatchForm = reactive({
+  from_location_id: null,
+  from_location_name: '',
+  to_location_id: null,
+  to_location_name: '',
+  service_amount: 1500,
+  note: '',
+})
+const errandModalOpen = ref(false)
+const activeErrand = ref(null)
+
+const openDispatchPeearns = () => {
+  if (!selectedOrder.value) return
+  dispatchForm.from_location_id = vendorAuth.vendor?.peearns_location_id || null
+  dispatchForm.from_location_name = vendorAuth.vendor?.peearns_location_name || ''
+  dispatchForm.to_location_id = selectedOrder.value.shipping_address?.peearns_location_id || null
+  dispatchForm.to_location_name = selectedOrder.value.shipping_address?.peearns_location_name || ''
+  dispatchForm.service_amount = 1500
+  dispatchForm.note = ''
+  dispatchModalOpen.value = true
+}
+
+const submitDispatchPeearns = async () => {
+  if (!selectedOrder.value) return
+  const res = await logisticsStore.dispatchOrderViaPeearns(selectedOrder.value.id, {
+    ...dispatchForm,
+    service_amount: dispatchForm.service_amount ? Number(dispatchForm.service_amount) : null,
+  })
+  if (res.success) {
+    dispatchModalOpen.value = false
+    const refreshed = await vendorPortal.fetchOrderDetail(selectedOrder.value.id)
+    if (refreshed.success) selectedOrder.value = refreshed.order
+  }
+}
+
+const openErrandModal = (errand) => {
+  activeErrand.value = errand
+  errandModalOpen.value = true
+}
 
 const filters = reactive({
   search: typeof route.query.search === 'string' ? route.query.search : '',
@@ -342,6 +389,53 @@ onMounted(() => {
           </div>
         </div>
 
+        <!-- Peearns Dispatch & Tracking Card -->
+        <div class="p-4 rounded-2xl bg-brand-50/60 border border-brand-200/80 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h4 class="text-xs font-extrabold uppercase tracking-wider text-brand-900 flex items-center gap-1.5">
+                <Truck class="w-4 h-4 text-brand-600" />
+                <span>Peearns Delivery Dispatch</span>
+              </h4>
+              <p v-if="selectedOrder.shipping_address?.peearns_location_name" class="text-[11px] text-brand-700 mt-0.5">
+                Customer requested drop-off: <strong>{{ selectedOrder.shipping_address.peearns_location_name }}</strong>
+              </p>
+            </div>
+            <button
+              v-if="!(selectedOrder.logistics_errands && selectedOrder.logistics_errands.length)"
+              @click="openDispatchPeearns"
+              class="px-3.5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold transition"
+            >
+              Dispatch via Peearns
+            </button>
+          </div>
+
+          <div v-if="selectedOrder.logistics_errands?.length" class="space-y-2">
+            <div
+              v-for="errand in selectedOrder.logistics_errands"
+              :key="errand.id"
+              class="p-3 rounded-xl bg-white border border-brand-200 flex flex-wrap items-center justify-between gap-2 text-xs"
+            >
+              <div>
+                <p class="font-mono font-bold text-surface-900">
+                  Errand #{{ errand.errand_id || errand.reference }} ·
+                  <span class="uppercase text-brand-700">{{ errand.status }}</span>
+                </p>
+                <p class="text-surface-500">
+                  {{ errand.from_location_name || `Loc #${errand.from_location_id}` }} →
+                  {{ errand.to_location_name || `Loc #${errand.to_location_id}` }}
+                </p>
+              </div>
+              <button
+                @click="openErrandModal(errand)"
+                class="px-3 py-1.5 rounded-xl bg-surface-900 hover:bg-brand-600 text-white font-bold"
+              >
+                Manage Runner / Chat
+              </button>
+            </div>
+          </div>
+        </div>
+
         <!-- Vendor Items -->
         <div class="space-y-3">
           <div class="flex items-center justify-between">
@@ -470,5 +564,47 @@ onMounted(() => {
         </button>
       </template>
     </Modal>
+
+    <!-- Dispatch via Peearns Modal -->
+    <Modal :show="dispatchModalOpen" title="Dispatch Order via Peearns" max-width="max-w-lg" @close="dispatchModalOpen = false">
+      <form id="dispatch-peearns-form" @submit.prevent="submitDispatchPeearns" class="space-y-4">
+        <PeearnsLocationPicker
+          v-model="dispatchForm.from_location_id"
+          scope="vendor"
+          label="Pickup Location (Store)"
+          required
+          @select-location="dispatchForm.from_location_name = $event?.label || ''"
+        />
+        <PeearnsLocationPicker
+          v-model="dispatchForm.to_location_id"
+          scope="vendor"
+          label="Drop-off Location (Customer)"
+          required
+          @select-location="dispatchForm.to_location_name = $event?.label || ''"
+        />
+        <div>
+          <label class="block text-xs font-bold text-surface-700 mb-1">Runner Budget (₦)</label>
+          <input v-model.number="dispatchForm.service_amount" type="number" min="0" class="w-full px-3.5 py-2.5 rounded-xl border border-surface-200 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-surface-700 mb-1">Extra Note (optional)</label>
+          <textarea v-model="dispatchForm.note" rows="2" class="w-full px-3.5 py-2.5 rounded-xl border border-surface-200 text-sm"></textarea>
+        </div>
+      </form>
+      <template #footer>
+        <button @click="dispatchModalOpen = false" class="px-4 py-2 rounded-xl text-xs font-bold text-surface-600 hover:bg-surface-200">Cancel</button>
+        <button type="submit" form="dispatch-peearns-form" :disabled="logisticsStore.actionLoading" class="px-4 py-2 rounded-xl text-xs font-bold bg-brand-600 text-white">
+          {{ logisticsStore.actionLoading ? 'Dispatching...' : 'Book Peearns Pickup' }}
+        </button>
+      </template>
+    </Modal>
+
+    <ErrandDetailModal
+      :show="errandModalOpen"
+      :errand="activeErrand"
+      scope="vendor"
+      @close="errandModalOpen = false"
+      @updated="activeErrand = $event"
+    />
   </div>
 </template>

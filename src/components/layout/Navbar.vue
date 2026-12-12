@@ -99,6 +99,13 @@ const userInitials = computed(() => {
               Catalog & Shop
             </router-link>
             <router-link
+              to="/logistics"
+              class="px-3 py-2 rounded-lg text-sm font-semibold transition-colors"
+              :class="route.path.startsWith('/logistics') ? 'text-brand-600 bg-brand-50' : 'text-surface-600 hover:text-surface-950 hover:bg-surface-100'"
+            >
+              Send Package
+            </router-link>
+            <router-link
               to="/vendor"
               class="px-3 py-2 rounded-lg text-sm font-semibold transition-colors flex items-center gap-1.5"
               :class="route.path.startsWith('/vendor') ? 'text-brand-600 bg-brand-50' : 'text-surface-600 hover:text-surface-950 hover:bg-surface-100'"
@@ -305,6 +312,13 @@ const userInitials = computed(() => {
           class="block px-3 py-2 rounded-lg text-base font-medium text-surface-800 hover:bg-surface-100"
         >
           Cart ({{ cartStore.totalItems }})
+        </router-link>
+        <router-link
+          to="/logistics"
+          @click="isMobileMenuOpen = false"
+          class="block px-3 py-2 rounded-lg text-base font-medium text-surface-800 hover:bg-surface-100"
+        >
+          Send Package (Peearns)
         </router-link>
         <router-link
           to="/vendor"

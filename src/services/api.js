@@ -40,6 +40,11 @@ api.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response?.status === 401) {
+      const payload = error.response?.data
+      if (payload && Object.prototype.hasOwnProperty.call(payload, 'peearns_status')) {
+        return Promise.reject(error)
+      }
+
       const requestUrl = error.config?.url || ''
       const tokenKey = getTokenKeyForUrl(requestUrl)
       const currentToken = localStorage.getItem(tokenKey)

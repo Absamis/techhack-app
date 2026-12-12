@@ -3,6 +3,7 @@ import { reactive, ref } from 'vue'
 import { useCartStore } from '@/stores/cart'
 import { useAuthStore } from '@/stores/auth'
 import { useCustomerStore } from '@/stores/customer'
+import PeearnsLocationPicker from '@/components/logistics/PeearnsLocationPicker.vue'
 import {
   ShieldCheck,
   CreditCard,
@@ -35,6 +36,8 @@ const form = reactive({
   shipping_city: '',
   shipping_state: '',
   shipping_country: 'Nigeria',
+  peearns_location_id: null,
+  peearns_location_name: '',
   notes: '',
   payment_method: 'card',
 })
@@ -52,6 +55,8 @@ const handlePlaceOrder = async () => {
     shipping_city: form.shipping_city,
     shipping_state: form.shipping_state || null,
     shipping_country: form.shipping_country,
+    peearns_location_id: form.peearns_location_id || null,
+    peearns_location_name: form.peearns_location_name || null,
     notes: form.notes || null,
     payment_method: form.payment_method,
   }
@@ -367,6 +372,16 @@ const formatCurrency = (val) =>
                   class="w-full bg-surface-50 border border-surface-200 rounded-xl px-3.5 py-2.5 text-sm"
                 />
               </div>
+            </div>
+
+            <div>
+              <PeearnsLocationPicker
+                v-model="form.peearns_location_id"
+                scope="customer"
+                label="Peearns Delivery Drop-off Location (optional for Peearns dispatch)"
+                placeholder="Select nearest Peearns drop-off point..."
+                @select-location="form.peearns_location_name = $event?.label || ''"
+              />
             </div>
 
             <div>

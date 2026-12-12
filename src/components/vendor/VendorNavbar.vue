@@ -43,6 +43,7 @@ const pageMeta = computed(() => {
     'vendor-dashboard': { title: 'Dashboard', section: 'Overview' },
     'vendor-products': { title: 'Products & Inventory', section: 'Commerce' },
     'vendor-orders': { title: 'Order Fulfillment', section: 'Commerce' },
+    'vendor-logistics': { title: 'Peearns Logistics', section: 'Commerce' },
     'vendor-profile': { title: 'Store & Payout Settings', section: 'Settings' },
   }
   return map[route.name] || { title: 'Seller Hub', section: 'Vendor' }

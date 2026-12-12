@@ -3,6 +3,7 @@ import { onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useVendorAuthStore } from '@/stores/vendorAuth'
 import { useVendorPortalStore } from '@/stores/vendorPortal'
+import PeearnsLocationPicker from '@/components/logistics/PeearnsLocationPicker.vue'
 import { Store, Image as ImageIcon, Wallet, ShieldCheck, Upload, CheckCircle2 } from 'lucide-vue-next'
 
 const route = useRoute()
@@ -31,6 +32,8 @@ const profileForm = reactive({
   city: '',
   state: '',
   country: '',
+  peearns_location_id: null,
+  peearns_location_name: '',
   description: '',
   logo_url: '',
   banner_url: '',
@@ -72,6 +75,8 @@ const hydrateForms = () => {
     city: v.city || '',
     state: v.state || '',
     country: v.country || '',
+    peearns_location_id: v.peearns_location_id || null,
+    peearns_location_name: v.peearns_location_name || '',
     description: v.description || '',
     logo_url: v.logo_url || '',
     banner_url: v.banner_url || '',
@@ -236,6 +241,16 @@ onMounted(async () => {
             <input v-model="profileForm.country" type="text" placeholder="Country" class="w-full px-3 py-2.5 rounded-xl border border-surface-200 text-sm" />
           </div>
         </div>
+      </div>
+
+      <div>
+        <PeearnsLocationPicker
+          v-model="profileForm.peearns_location_id"
+          scope="vendor"
+          label="Default Peearns Pickup Location"
+          placeholder="Select where Peearns runners pick up your orders..."
+          @select-location="profileForm.peearns_location_name = $event?.label || ''"
+        />
       </div>
 
       <div>

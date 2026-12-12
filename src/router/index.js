@@ -41,6 +41,18 @@ const routes = [
     meta: { title: 'Saved Wishlist - HACKIT' },
   },
   {
+    path: '/logistics',
+    name: 'logistics',
+    component: () => import('@/views/CustomerLogisticsView.vue'),
+    meta: { title: 'Peearns Delivery & Errands - HACKIT' },
+  },
+  {
+    path: '/logistics/payment-callback',
+    name: 'logistics-payment-callback',
+    component: () => import('@/views/LogisticsPaymentCallbackView.vue'),
+    meta: { title: 'Verify Peearns Payment - HACKIT' },
+  },
+  {
     path: '/orders',
     name: 'customer-orders',
     component: () => import('@/views/CustomerOrdersView.vue'),
@@ -110,6 +122,12 @@ const routes = [
         name: 'vendor-orders',
         component: () => import('@/views/vendor/VendorOrdersView.vue'),
         meta: { title: 'Orders - HACKIT Seller Hub', requiresVendorAuth: true },
+      },
+      {
+        path: 'logistics',
+        name: 'vendor-logistics',
+        component: () => import('@/views/vendor/VendorLogisticsView.vue'),
+        meta: { title: 'Logistics - HACKIT Seller Hub', requiresVendorAuth: true },
       },
       {
         path: 'profile',

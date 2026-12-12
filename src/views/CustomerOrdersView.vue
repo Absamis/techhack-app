@@ -12,6 +12,7 @@ import {
   MapPin,
   ChevronLeft,
   ChevronRight,
+  KeyRound,
 } from 'lucide-vue-next'
 
 const customerStore = useCustomerStore()
@@ -223,6 +224,37 @@ onMounted(() => {
                 {{ item.fulfillment_status }}
               </span>
               <span class="font-bold text-surface-900">{{ formatCurrency(item.subtotal) }}</span>
+            </div>
+          </div>
+        </div>
+
+        <div
+          v-if="order.logistics_errands?.length"
+          class="p-3.5 rounded-2xl bg-brand-50/70 border border-brand-200/80 space-y-2 text-xs"
+        >
+          <div
+            v-for="errand in order.logistics_errands"
+            :key="errand.id"
+            class="flex flex-wrap items-center justify-between gap-2"
+          >
+            <div class="flex items-center gap-2">
+              <Truck class="w-4 h-4 text-brand-600" />
+              <span class="font-bold text-surface-900">
+                Peearns Delivery #{{ errand.errand_id || errand.reference }}:
+                <span class="uppercase text-brand-700">{{ errand.status }}</span>
+              </span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span
+                v-if="errand.completion_code"
+                class="inline-flex items-center gap-1 font-mono font-extrabold text-emerald-700 bg-white px-2.5 py-0.5 rounded-lg border border-emerald-200"
+              >
+                <KeyRound class="w-3 h-3" />
+                Completion Code: {{ errand.completion_code }}
+              </span>
+              <router-link to="/logistics" class="font-bold text-brand-600 hover:underline">
+                Track →
+              </router-link>
             </div>
           </div>
         </div>
